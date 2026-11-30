@@ -2,8 +2,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Rectangle
+from objects import draw_objects
 
-def display_level(heights):
+def display_level(heights, objects=None):
 
     max_height = 8
     width = len(heights)
@@ -39,8 +40,12 @@ def display_level(heights):
             )
             ax.add_patch(grass)
 
+    if objects:
+        draw_objects(ax, objects, max_height)
+
     ax.set_title("Procedurally Generated Platform Level")
     ax.set_xlabel("Columns")
     ax.set_ylabel("Rows")
 
     plt.show()
+    

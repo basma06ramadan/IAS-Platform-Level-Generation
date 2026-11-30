@@ -1,5 +1,7 @@
 """Placement des objets sur le terrain (pièces et obstacles).
 
+Les règles (paramètres et validation) sont dans rules.py.
+
 Entrée : la liste `heights` produite par generator.generate_heights()
          (une hauteur par colonne, 0 = trou).
 Sortie : une liste d'objets, chaque objet étant un dictionnaire
@@ -8,39 +10,19 @@ Sortie : une liste d'objets, chaque objet étant un dictionnaire
          Un objet posé sur une colonne de hauteur h est donc en y = h.
 """
 
+import os
 import random
 
-# --- Types d'objets ---
-COIN = "coin"      # pièce à ramasser
-ENEMY = "enemy"    # ennemi qui marche sur le sol
-SPIKE = "spike"    # piques (obstacle fixe)
+import matplotlib.pyplot as plt
+from matplotlib.patches import Circle, Ellipse, Polygon, Rectangle, Wedge
 
-OBSTACLES = (ENEMY, SPIKE)
-
-# --- Paramètres ---
-LEVEL_ROWS = 8             # nombre de lignes du niveau (même valeur que display.py)
-JUMP_HEIGHT = 3            # hauteur max qu'un joueur peut atteindre en sautant
-SAFE_START = 3             # colonnes sans obstacle au début
-SAFE_END = 3               # colonnes sans obstacle à la fin
-MIN_OBSTACLE_SPACING = 4   # distance min entre deux obstacles
-ENEMY_PROBABILITY = 0.12
-SPIKE_PROBABILITY = 0.08
-COIN_ROW_PROBABILITY = 0.15
-COIN_OVER_GAP_PROBABILITY = 0.6
-
-
-# ---------------------------------------------------------------------------
-# Fonctions utiles
-# ---------------------------------------------------------------------------
-
-def is_flat(heights, x):
-    """Vrai si la colonne x et ses deux voisines ont la même hauteur (> 0).
-    Un obstacle n'est posé que sur du sol plat : jamais au bord d'un trou
-    ni au pied d'une marche, sinon il serait impossible à éviter."""
-    if x <= 0 or x >= len(heights) - 1:
-        return False
-    h = heights[x]
-    return h > 0 and heights[x - 1] == h and heights[x + 1] == h
+from rules import (
+    COIN, ENEMY, SPIKE, OBSTACLES,
+    LEVEL_ROWS, SAFE_START, SAFE_END, MIN_OBSTACLE_SPACING,
+    ENEMY_PROBABILITY, SPIKE_PROBABILITY,
+    COIN_ROW_PROBABILITY, COIN_OVER_GAP_PROBABILITY,
+    is_flat,
+)
 
 
 def far_from_obstacles(objects, x):
@@ -50,13 +32,9 @@ def far_from_obstacles(objects, x):
 
 
 def is_free(objects, x, y):
-    """Vrai si aucune autre objet n'occupe déjà la case (x, y)."""
+    """Vrai si aucun autre objet n'occupe déjà la case (x, y)."""
     return all(not (o["x"] == x and o["y"] == y) for o in objects)
 
-
-# ---------------------------------------------------------------------------
-# Placement
-# ---------------------------------------------------------------------------
 
 def place_obstacles(heights, objects, rng):
     width = len(heights)
@@ -110,45 +88,97 @@ def place_objects(heights, seed=None):
     return objects
 
 
+# ===========================================================================
+# Dessin des objets (utilisé par display.py)
+# ===========================================================================
+# Si un fichier assets/spike.png, assets/enemy.png ou assets/coin.png existe
+# (par exemple une image du pack Pixel Adventure), il est utilisé à la place
+# du dessin. Si l'image est une planche d'animation, seule la première image
+# est prise.
+
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+
+
 # ---------------------------------------------------------------------------
-# Validation
+# Images du jeu (facultatif)
 # ---------------------------------------------------------------------------
 
-def validate_objects(heights, objects):
-    """Vérifie que les objets respectent les règles de placement.
-    Renvoie (True, []) si tout est bon, sinon (False, liste des erreurs)."""
-    errors = []
-    width = len(heights)
-    obstacles = sorted((o for o in objects if o["type"] in OBSTACLES), key=lambda o: o["x"])
+def load_sprite(name):
+    path = os.path.join(ASSETS_DIR, f"{name}.png")
+    if not os.path.exists(path):
+        return None
+    img = plt.imread(path)
+    h, w = img.shape[:2]
+    if w > h:              # planche d'animation -> première image
+        img = img[:, :h]
+    return img
 
-    for o in objects:
-        x, y = o["x"], o["y"]
-        if not (0 <= x < width and 0 <= y < LEVEL_ROWS):
-            errors.append(f"{o['type']} en dehors du niveau ({x}, {y})")
-            continue
-        if heights[x] > y:
-            errors.append(f"{o['type']} dans le sol ({x}, {y})")
 
-        if o["type"] in OBSTACLES:
-            if heights[x] == 0 or y != heights[x]:
-                errors.append(f"{o['type']} pas posé sur le sol ({x}, {y})")
-            if x < SAFE_START or x >= width - SAFE_END:
-                errors.append(f"{o['type']} dans la zone de départ/arrivée ({x})")
-            if not is_flat(heights, x):
-                errors.append(f"{o['type']} au bord d'un trou ou d'une marche ({x})")
+def draw_sprite(ax, img, x, row):
+    ax.imshow(img, extent=(x - 0.5, x + 0.5, row + 0.5, row - 0.5),
+              interpolation="nearest", zorder=3)
 
-        if o["type"] == COIN:
-            # la pièce doit être atteignable depuis le sol le plus proche
-            nearby = [h for h in heights[max(0, x - 2):x + 3] if h > 0]
-            if not nearby or y - max(nearby) > JUMP_HEIGHT:
-                errors.append(f"pièce inaccessible ({x}, {y})")
 
-    for a, b in zip(obstacles, obstacles[1:]):
-        if b["x"] - a["x"] < MIN_OBSTACLE_SPACING:
-            errors.append(f"obstacles trop proches ({a['x']} et {b['x']})")
+def draw_spike(ax, x, row):
+    """Piques métalliques : deux pointes argentées sur un petit socle."""
+    bottom = row + 0.5
+    ax.add_patch(Rectangle((x - 0.48, bottom - 0.1), 0.96, 0.1,
+                           facecolor="#5a5a6e", edgecolor="#2b2b38", lw=0.8, zorder=3))
+    for cx in (x - 0.24, x + 0.24):
+        tip = bottom - 0.62
+        ax.add_patch(Polygon([(cx - 0.23, bottom - 0.1), (cx, tip), (cx + 0.23, bottom - 0.1)],
+                             facecolor="#c9ccd6", edgecolor="#2b2b38", lw=0.8, zorder=3))
+        # reflet sur la face gauche
+        ax.add_patch(Polygon([(cx - 0.15, bottom - 0.12), (cx - 0.01, tip + 0.1), (cx - 0.01, bottom - 0.12)],
+                             facecolor="#f2f3f7", edgecolor="none", zorder=3))
 
-    positions = [(o["x"], o["y"]) for o in objects]
-    if len(positions) != len(set(positions)):
-        errors.append("deux objets sur la même case")
 
-    return len(errors) == 0, errors
+def draw_enemy(ax, x, row):
+    """Ennemi : une petite créature gélatineuse avec des yeux et des pieds."""
+    bottom = row + 0.5
+    body = "#7b3fa0"
+    # pieds
+    for fx in (x - 0.2, x + 0.2):
+        ax.add_patch(Ellipse((fx, bottom - 0.05), 0.24, 0.12,
+                             facecolor="#3d1f50", edgecolor="none", zorder=3))
+    # corps en dôme
+    ax.add_patch(Wedge((x, bottom - 0.08), 0.42, 180, 360,
+                       facecolor=body, edgecolor="#3d1f50", lw=1, zorder=3))
+    ax.add_patch(Ellipse((x, bottom - 0.08), 0.84, 0.12,
+                         facecolor=body, edgecolor="none", zorder=3))
+    # reflet
+    ax.add_patch(Ellipse((x - 0.18, bottom - 0.36), 0.12, 0.08,
+                         facecolor="#c79be0", edgecolor="none", zorder=3))
+    # yeux
+    for ex in (x - 0.12, x + 0.12):
+        ax.add_patch(Ellipse((ex, bottom - 0.27), 0.15, 0.2,
+                             facecolor="white", edgecolor="#3d1f50", lw=0.6, zorder=4))
+        ax.add_patch(Circle((ex + 0.03, bottom - 0.25), 0.045,
+                            facecolor="black", edgecolor="none", zorder=5))
+
+
+def draw_coin(ax, x, row):
+    """Pièce dorée avec un contour, un motif central et un reflet."""
+    ax.add_patch(Circle((x, row), 0.28, facecolor="#f7c41a", edgecolor="#a86b00", lw=1.2, zorder=3))
+    ax.add_patch(Ellipse((x, row), 0.1, 0.3, facecolor="#e0a100", edgecolor="none", zorder=4))
+    ax.add_patch(Circle((x - 0.1, row - 0.1), 0.05, facecolor="#fff3b0", edgecolor="none", zorder=4))
+
+
+DRAWERS = {"spike": draw_spike, "enemy": draw_enemy, "coin": draw_coin}
+
+
+def draw_objects(ax, objects, max_height):
+    """Dessine tous les objets sur les axes `ax` de display.py."""
+    xlim, ylim = ax.get_xlim(), ax.get_ylim()
+    sprites = {name: load_sprite(name) for name in DRAWERS}
+
+    for obj in objects:
+        x = obj["x"]
+        row = max_height - 1 - obj["y"]   # y compté depuis le bas -> ligne de l'image
+        if sprites.get(obj["type"]) is not None:
+            draw_sprite(ax, sprites[obj["type"]], x, row)
+        elif obj["type"] in DRAWERS:
+            DRAWERS[obj["type"]](ax, x, row)
+
+    ax.set_xlim(xlim)  # imshow peut changer les limites : on les remet
+    ax.set_ylim(ylim)
