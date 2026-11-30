@@ -1,29 +1,38 @@
+
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Rectangle
 
-def display_level(heights):
 
-    max_height = 8
+def display_level(heights, platforms=None):
+
+    max_height = 12
     width = len(heights)
 
     level = np.zeros((max_height, width))
 
+    # Generate the ground
     for x, height in enumerate(heights):
         for y in range(height):
             level[max_height - 1 - y, x] = 1
 
     colors = ListedColormap([
-        "#87CEEB",  
-        "#8B4513"   
+        "#87CEEB",  # Sky
+        "#8B4513"   # Ground
     ])
 
     fig, ax = plt.subplots(figsize=(12, 5))
 
-    ax.imshow(level, cmap=colors, interpolation="nearest", vmin=0, vmax=1)
+    ax.imshow(
+        level,
+        cmap=colors,
+        interpolation="nearest",
+        vmin=0,
+        vmax=1
+    )
 
-    # Add a thin green strip (1/4 of a tile) on top of each ground column
+    # Add grass on the ground
     grass_height = 0.25
 
     for x, height in enumerate(heights):
@@ -31,12 +40,37 @@ def display_level(heights):
             top_y = max_height - height
 
             grass = Rectangle(
-                (x - 0.5, top_y - 0.5),   
-                1,                      
-                grass_height,             
+                (x - 0.5, top_y - 0.5),
+                1,
+                grass_height,
                 facecolor="#65B84A",
                 edgecolor="none"
             )
+
+            ax.add_patch(grass)
+
+    # Add floating platforms
+    if platforms:
+        for x, y in platforms:
+
+            platform = Rectangle(
+                (x - 0.5, y - 0.5),
+                1,
+                1,
+                facecolor="#C99054",
+                edgecolor="none"
+            )
+
+            ax.add_patch(platform)
+
+            grass = Rectangle(
+                (x - 0.5, y - 0.5),
+                1,
+                grass_height,
+                facecolor="#65B84A",
+                edgecolor="none"
+            )
+
             ax.add_patch(grass)
 
     ax.set_title("Procedurally Generated Platform Level")
