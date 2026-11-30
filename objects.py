@@ -21,7 +21,8 @@ from rules import (
     LEVEL_ROWS, SAFE_START, SAFE_END, MIN_OBSTACLE_SPACING,
     ENEMY_PROBABILITY, SPIKE_PROBABILITY,
     COIN_ROW_PROBABILITY, COIN_OVER_GAP_PROBABILITY,
-    is_flat,
+    COIN_ON_PLATFORM_PROBABILITY,
+    is_flat, platform_cells,
 )
 
 
@@ -31,15 +32,20 @@ def far_from_obstacles(objects, x):
                for o in objects if o["type"] in OBSTACLES)
 
 
-def is_free(objects, x, y):
-    """Vrai si aucun autre objet n'occupe déjà la case (x, y)."""
+def is_free(objects, x, y, blocked=()):
+    """Vrai si la case (x, y) n'est occupée ni par un objet ni par une plateforme."""
+    if (x, y) in blocked:
+        return False
     return all(not (o["x"] == x and o["y"] == y) for o in objects)
 
 
-def place_obstacles(heights, objects, rng):
+def place_obstacles(heights, objects, rng, blocked=()):
     width = len(heights)
+    platform_columns = {px for px, _ in blocked}
     for x in range(SAFE_START, width - SAFE_END):
         if not is_flat(heights, x) or not far_from_obstacles(objects, x):
+            continue
+        if x in platform_columns:   # pas d'obstacle sous une plateforme
             continue
         r = rng.random()
         if r < SPIKE_PROBABILITY:
@@ -48,7 +54,23 @@ def place_obstacles(heights, objects, rng):
             objects.append({"type": ENEMY, "x": x, "y": heights[x]})
 
 
-def place_coins(heights, objects, rng):
+def place_coins_on_platforms(objects, rng, blocked):
+    """Une rangée de pièces sur certaines plateformes : elles récompensent la montée."""
+    cells = sorted(blocked, key=lambda c: (c[1], c[0]))
+    groups = []
+    for x, y in cells:
+        if groups and groups[-1][-1] == (x - 1, y):
+            groups[-1].append((x, y))
+        else:
+            groups.append([(x, y)])
+    for group in groups:
+        if rng.random() < COIN_ON_PLATFORM_PROBABILITY:
+            for x, y in group:
+                if y + 1 < LEVEL_ROWS and is_free(objects, x, y + 1, blocked):
+                    objects.append({"type": COIN, "x": x, "y": y + 1})
+
+
+def place_coins(heights, objects, rng, blocked=()):
     width = len(heights)
     x = 1
     while x < width - 1:
@@ -59,7 +81,8 @@ def place_coins(heights, objects, rng):
                     gap_end += 1
                 y = min(heights[x - 1] + 2, LEVEL_ROWS - 1)
                 for cx in range(x, gap_end):
-                    objects.append({"type": COIN, "x": cx, "y": y})
+                    if is_free(objects, cx, y, blocked):
+                        objects.append({"type": COIN, "x": cx, "y": y})
                 x = gap_end
                 continue
 
@@ -70,19 +93,21 @@ def place_coins(heights, objects, rng):
                 if heights[cx] == 0:
                     break
                 y = heights[cx] + offset
-                if y < LEVEL_ROWS and is_free(objects, cx, y):
+                if y < LEVEL_ROWS and is_free(objects, cx, y, blocked):
                     objects.append({"type": COIN, "x": cx, "y": y})
             x += length + 2
             continue
         x += 1
 
 
-def place_objects(heights, seed=None):
-    """Renvoie la liste des objets placés sur le terrain."""
+def place_objects(heights, platforms=None, seed=None):
+    """Renvoie la liste des objets placés sur le terrain et les plateformes."""
     rng = random.Random(seed)
     objects = []
-    place_obstacles(heights, objects, rng)
-    place_coins(heights, objects, rng) 
+    blocked = platform_cells(platforms)
+    place_obstacles(heights, objects, rng, blocked)
+    place_coins_on_platforms(objects, rng, blocked)
+    place_coins(heights, objects, rng, blocked)
     return objects
 
 
