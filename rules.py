@@ -32,7 +32,6 @@ SPIKE = "spike"    # piques (obstacle fixe)
 
 OBSTACLES = (ENEMY, SPIKE)
 
-# Paramètres
 LEVEL_ROWS = 8             # nombre de lignes du niveau (même valeur que display.py)
 JUMP_HEIGHT = 3            # hauteur max qu'un joueur peut atteindre en sautant
 SAFE_START = 3             # colonnes sans obstacle au début

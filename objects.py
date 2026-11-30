@@ -52,7 +52,6 @@ def place_coins(heights, objects, rng):
     width = len(heights)
     x = 1
     while x < width - 1:
-        # 1. pièces au-dessus d'un trou : elles récompensent le saut
         if heights[x] == 0 and heights[x - 1] > 0:
             if rng.random() < COIN_OVER_GAP_PROBABILITY:
                 gap_end = x
@@ -64,10 +63,9 @@ def place_coins(heights, objects, rng):
                 x = gap_end
                 continue
 
-        # 2. petite rangée de pièces au-dessus du sol (accessible en sautant)
         if heights[x] > 0 and rng.random() < COIN_ROW_PROBABILITY:
             length = rng.randint(2, 4)
-            offset = rng.randint(1, 2)  # 1 = on la ramasse en marchant, 2 = en sautant
+            offset = rng.randint(1, 2)
             for cx in range(x, min(x + length, width - 1)):
                 if heights[cx] == 0:
                     break
@@ -83,25 +81,12 @@ def place_objects(heights, seed=None):
     """Renvoie la liste des objets placés sur le terrain."""
     rng = random.Random(seed)
     objects = []
-    place_obstacles(heights, objects, rng)  # obstacles d'abord...
-    place_coins(heights, objects, rng)      # ...puis pièces dans les cases libres
+    place_obstacles(heights, objects, rng)
+    place_coins(heights, objects, rng) 
     return objects
 
 
-# ===========================================================================
-# Dessin des objets (utilisé par display.py)
-# ===========================================================================
-# Si un fichier assets/spike.png, assets/enemy.png ou assets/coin.png existe
-# (par exemple une image du pack Pixel Adventure), il est utilisé à la place
-# du dessin. Si l'image est une planche d'animation, seule la première image
-# est prise.
-
 ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
-
-
-# ---------------------------------------------------------------------------
-# Images du jeu (facultatif)
-# ---------------------------------------------------------------------------
 
 def load_sprite(name):
     path = os.path.join(ASSETS_DIR, f"{name}.png")
@@ -109,7 +94,7 @@ def load_sprite(name):
         return None
     img = plt.imread(path)
     h, w = img.shape[:2]
-    if w > h:              # planche d'animation -> première image
+    if w > h:
         img = img[:, :h]
     return img
 
@@ -128,7 +113,7 @@ def draw_spike(ax, x, row):
         tip = bottom - 0.62
         ax.add_patch(Polygon([(cx - 0.23, bottom - 0.1), (cx, tip), (cx + 0.23, bottom - 0.1)],
                              facecolor="#c9ccd6", edgecolor="#2b2b38", lw=0.8, zorder=3))
-        # reflet sur la face gauche
+        
         ax.add_patch(Polygon([(cx - 0.15, bottom - 0.12), (cx - 0.01, tip + 0.1), (cx - 0.01, bottom - 0.12)],
                              facecolor="#f2f3f7", edgecolor="none", zorder=3))
 
@@ -174,11 +159,11 @@ def draw_objects(ax, objects, max_height):
 
     for obj in objects:
         x = obj["x"]
-        row = max_height - 1 - obj["y"]   # y compté depuis le bas -> ligne de l'image
+        row = max_height - 1 - obj["y"]
         if sprites.get(obj["type"]) is not None:
             draw_sprite(ax, sprites[obj["type"]], x, row)
         elif obj["type"] in DRAWERS:
             DRAWERS[obj["type"]](ax, x, row)
 
-    ax.set_xlim(xlim)  # imshow peut changer les limites : on les remet
+    ax.set_xlim(xlim)
     ax.set_ylim(ylim)
