@@ -1,15 +1,21 @@
+
 from generator import generate_heights
 from platforms import generate_platforms
 from display import display_level
-from rules import validate_level, validate_platforms, validate_objects
+from rules import validate_full_level
 from objects import place_objects
 
 
 def main():
 
+    # Generate ground
     heights = generate_heights()
 
+    # Generate platforms
     platforms = generate_platforms(heights)
+
+    # Generate coins and obstacles
+    objects = place_objects(heights, platforms)
 
     print("Generated level heights:")
     print(heights)
@@ -17,20 +23,24 @@ def main():
     print("Generated platforms:")
     print(platforms)
 
-    print("Level valid:", validate_level(heights))
+    print("Generated objects:")
+    print(objects)
 
-    print("Platforms valid:", validate_platforms(heights, platforms))
+    # Validate the complete level
+    full_valid, errors = validate_full_level(
+        heights, platforms, objects
+    )
 
-    objects = place_objects(heights, platforms)
+    print("Full level valid:", full_valid)
 
-    objects_valid, errors = validate_objects(heights, objects, platforms)
-    print("Objects valid:", objects_valid)
-    for error in errors:
-        print("  -", error)
+    if errors:
+        print("Validation errors:")
+        for error in errors:
+            print("  -", error)
 
+    # Display the level
     display_level(heights, platforms, objects)
 
 
 if __name__ == "__main__":
     main()
-    
