@@ -263,3 +263,27 @@ def validate_objects(heights, objects, platforms=None):
         errors.append("deux objets sur la même case")
 
     return len(errors) == 0, errors
+
+
+
+
+def validate_full_level(heights, platforms, objects):
+    errors = []
+
+    # Validate ground
+    if not validate_level(heights):
+        errors.append("Invalid ground")
+
+    # Validate platforms
+    if not validate_platforms(heights, platforms):
+        errors.append("Invalid platforms")
+
+    # Validate objects
+    objects_valid, object_errors = validate_objects(
+        heights, objects, platforms
+    )
+
+    if not objects_valid:
+        errors.extend(object_errors)
+
+    return len(errors) == 0, errors
