@@ -16,13 +16,36 @@ def fitness(heights, platforms, objects):
     width = len(heights)
 
     # 1. Terrain variety (20 points)
+    # 1a. Different heights (10 points)
     different_heights = len(set(h for h in heights if h > 0))
 
-    terrain_score = 20 * min(
-        different_heights - 1, 4
-    ) / 4
+    score += 10 * min(different_heights - 1, 4) / 4
 
-    score += terrain_score
+    # 1b. Relief (10 points)
+    # Share of neighboring columns with a different height (target: 50 %).
+    # A single-column bump (up then immediately down) does not count:
+    # we want real slopes and steps, not isolated peaks.
+    changes = 0
+    pairs = 0
+
+    for x in range(1, width):
+        if heights[x] > 0 and heights[x - 1] > 0:
+            pairs += 1
+
+            if heights[x] != heights[x - 1]:
+                is_bump = (
+                    0 < x < width - 1
+                    and heights[x + 1] == heights[x - 1]
+                ) or (
+                    x >= 2
+                    and heights[x - 2] == heights[x]
+                )
+
+                if not is_bump:
+                    changes += 1
+
+    if pairs:
+        score += 10 * min(changes / pairs / 0.5, 1)
 
     # 2. Gap distribution (15 points)
     gap_zones = set()
