@@ -101,11 +101,11 @@ Chaque image montre le niveau avant et après Hill Climbing.
 
 ## 6. Limites et améliorations possibles
 
-Notre vérification de jouabilité repose sur des déplacements simplifiés, sans véritable personnage ni moteur physique.
+Notre vérification de jouabilité utilise des règles de déplacement et de saut simplifiées, sans simuler les mouvements réels d'un personnage.
 
-Avec plus de temps, nous aimerions tester le **recuit simulé**, qui permettrait d'accepter temporairement certaines modifications moins bonnes pour éviter de rester bloqué dans un optimum local.
+Avec plus de temps, nous aimerions tester le **recuit simulé**, qui permettrait d'accepter parfois une baisse temporaire du score pour essayer de trouver de meilleures solutions.
 
-Nous pourrions aussi améliorer les modifications proposées par Hill Climbing, notamment en permettant d'ajouter ou de supprimer des plateformes et de mieux contrôler le nombre de trous.
+Nous pourrions aussi améliorer Hill Climbing en lui permettant d'ajouter ou de supprimer des plateformes, et de mieux contrôler la génération des trous.
 
 ## 7. Utilisation de l'IA
 
