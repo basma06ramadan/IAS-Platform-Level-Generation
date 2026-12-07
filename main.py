@@ -4,6 +4,7 @@ from platforms import generate_platforms
 from display import display_level
 from rules import validate_full_level
 from objects import place_objects
+from fitness import fitness
 
 
 def main():
@@ -38,6 +39,9 @@ def main():
         for error in errors:
             print("  -", error)
 
+    score = fitness(heights, platforms, objects)
+
+    print("Fitness score:", score)
     # Display the level
     display_level(heights, platforms, objects)
 
