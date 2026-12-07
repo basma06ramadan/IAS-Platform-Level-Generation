@@ -22,6 +22,7 @@ import copy
 import random
 
 from fitness import fitness
+from playability import is_playable
 from rules import (
     COIN, ENEMY, SPIKE, OBSTACLES, LEVEL_ROWS, MAX_LEVEL_HEIGHT,
     MAX_GAP_WIDTH, platform_cells, validate_full_level,
@@ -218,6 +219,10 @@ def hill_climbing(heights, platforms, objects, iterations=2000, seed=None):
         if not valid:
             continue
 
+        # et le niveau doit rester jouable du début à la fin
+        if not is_playable(*candidate):
+            continue
+
         candidate_score = fitness(*candidate)
 
         # on garde la modification si la note ne baisse pas.
@@ -248,6 +253,7 @@ if __name__ == "__main__":
     objects = place_objects(heights, platforms)
 
     print("Note initiale :", fitness(heights, platforms, objects))
+    print("Jouable       :", is_playable(heights, platforms, objects))
     display_level(heights, platforms, objects)
 
     heights, platforms, objects, final_score, history = hill_climbing(
@@ -255,4 +261,5 @@ if __name__ == "__main__":
     )
     print("Note finale   :", final_score)
     print("Niveau valide :", validate_full_level(heights, platforms, objects)[0])
+    print("Jouable       :", is_playable(heights, platforms, objects))
     display_level(heights, platforms, objects)
