@@ -113,7 +113,14 @@ Avec plus de temps, nous aimerions donc tester le **recuit simulé**, qui permet
 
 Nous pourrions aussi améliorer Hill Climbing en lui permettant d'ajouter ou de supprimer des plateformes, et de mieux contrôler la génération des trous.
 
-## 7. Utilisation de l'IA
+## 7. Éthique et impact sociétal
+
+- **Une IA explicable :** contrairement à un réseau de neurones, chaque décision de notre programme peut être expliquée. On sait pourquoi une modification a été acceptée ou refusée par Hill Climbing.
+- **Des choix humains dans la fitness :** la fitness reflète nos propres critères d'un « bon » niveau. Pendant nos tests, Hill Climbing a exploité ces critères, par exemple avec un terrain en dents de scie qui gagnait des points sans être intéressant. Cela montre qu'un algorithme optimise ce qu'on mesure, pas forcément ce qu'on veut, et que la définition de l'objectif reste une responsabilité humaine.
+- **Impact sur les métiers :** la génération automatique peut aider les concepteurs de niveaux, par exemple en produisant des brouillons ou un grand nombre de variantes, mais elle ne remplace pas leur créativité : il faut toujours un humain pour définir les règles et les critères.
+- **Faible coût énergétique :** notre méthode ne demande ni données d'entraînement ni GPU. Hill Climbing s'exécute en moins d'une seconde sur un ordinateur classique.
+
+## 8. Utilisation de l'IA
 
 Nous avons utilisé ChatGPT et Claude comme outils d'aide pendant le projet, notamment pour comprendre certains concepts, développer et améliorer des parties du code, résoudre des difficultés et préparer la documentation.
 
